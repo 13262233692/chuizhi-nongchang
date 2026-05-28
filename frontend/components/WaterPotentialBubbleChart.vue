@@ -6,6 +6,13 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{
+  (e: 'bubble-click', plantId: string): void
+}>()
+
+const handleBubbleClick = (plantId: string) => {
+  emit('bubble-click', plantId)
+}
 
 const getBubbleSize = (stomatalConductance: number) => {
   const minSize = 60
@@ -80,6 +87,7 @@ const bubbles = computed(() => {
           width: bubble.size + 'px',
           height: bubble.size + 'px'
         }"
+        @click="handleBubbleClick(bubble.plantId)"
       >
         <div 
           class="w-full h-full rounded-full bg-gradient-to-br shadow-lg flex flex-col items-center justify-center"

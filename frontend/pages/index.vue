@@ -1,13 +1,33 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useSensorData } from '~/composables/useSensorData'
 import { useNutrientControl } from '~/composables/useNutrientControl'
+import { useNutrientFormula } from '~/composables/useNutrientFormula'
 
 const { sensorData, isConnected, connect, disconnect, fetchInitialData } = useSensorData()
 const { zoneStatuses, commandHistory, connect: connectNutrient, issueCommand, fetchZoneStatus, fetchHistory } = useNutrientControl()
+const { formulaData, isLoading, error, fetchFormulaForecast, clearFormulaData } = useNutrientFormula()
+
+const sidebarOpen = ref(false)
+const selectedPlantId = ref<string | null>(null)
 
 const handleIssueCommand = async (zoneId: string, concentration: number, operator: string, remarks: string) => {
   await issueCommand(zoneId, concentration, operator, remarks)
+}
+
+const handleBubbleClick = async (plantId: string) => {
+  selectedPlantId.value = plantId
+  sidebarOpen.value = true
+  clearFormulaData()
+  try {
+    await fetchFormulaForecast(plantId, 6)
+  } catch (e) {
+    console.error('Failed to fetch formula forecast:', e)
+  }
+}
+
+const closeSidebar = () => {
+  sidebarOpen.value = false
 }
 
 onMounted(async () => {
@@ -58,7 +78,10 @@ onUnmounted(() => {
     
     <main class="grid grid-cols-12 gap-6">
       <div class="col-span-8">
-        <WaterPotentialBubbleChart :sensor-data="sensorData" />
+        <WaterPotentialBubbleChart 
+          :sensor-data="sensorData"
+          @bubble-click="handleBubbleClick"
+        />
       </div>
       
       <div class="col-span-4">
@@ -71,7 +94,15 @@ onUnmounted(() => {
     </main>
     
     <footer class="mt-8 text-center text-gray-500 text-sm">
-      <p>© 2024 垂直农场智能监控系统 · 数据每2秒自动更新</p>
+      <p>© 2024 垂直农场智能监控系统 · 数据每2秒自动更新 · 点击气泡查看营养配方推演</p>
     </footer>
+
+    <NutrientFormulaSidebar
+      :is-open="sidebarOpen"
+      :formula-data="formulaData"
+      :is-loading="isLoading"
+      :error="error"
+      @close="closeSidebar"
+    />
   </div>
 </template>
